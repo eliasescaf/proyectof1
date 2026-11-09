@@ -1,0 +1,27 @@
+[project]
+name = "f1-telemetry-platform"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Elias", email = "eliasescalante25@hotmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb==1.4.5",
+    "httpx>=0.28.1",
+    "polars[rtcompat]>=2.1.0",
+]
+
+[project.scripts]
+f1-telemetry-platform = "f1_telemetry_platform:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+]
