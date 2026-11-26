@@ -66,8 +66,11 @@ def test_retries_server_error(monkeypatch):
     assert resultado == [{"driver_number": 41}, {"laps": 1}]
     assert len(llamadas) == 2
 
+
 def test_connect_timeout(monkeypatch):
-    respuestas = iter(["timeout", make_response(200, [{"driver_number": 41}, {"laps": 1}])])
+    respuestas = iter(
+        ["timeout", make_response(200, [{"driver_number": 41}, {"laps": 1}])]
+    )
     llamadas = []
 
     def fake_get(url, params=None, timeout=None):
@@ -78,9 +81,40 @@ def test_connect_timeout(monkeypatch):
         return respuesta
 
     monkeypatch.setattr(openf1.httpx, "get", fake_get)
-    monkeypatch.setattr(openf1.time, "sleep", lambda _:None)
+    monkeypatch.setattr(openf1.time, "sleep", lambda _: None)
 
     resultado = openf1.fetch_session_endpoint("laps", 11291)
 
     assert resultado == [{"driver_number": 41}, {"laps": 1}]
     assert len(llamadas) == 2
+
+
+def test_backoff_delay_adds_jitter(monkeypatch):
+    monkeypatch.setattr(openf1.random, "uniform", lambda a, b: 0.25)
+    assert openf1._backoff_delay(0) == 1.25
+    assert openf1._backoff_delay(1) == 2.25
+
+def test_fetch_acquire_for_each_attempt(monkeypatch):
+    respuestas = iter(
+        [make_response(429), 
+        make_response(200, [{'driver_number': 41}, {'laps': 1}])]
+        )
+    llamadas_get = []
+    llamadas_acquire = []
+
+    def fake_get(url, params=None, timeout=None):
+        llamadas_get.append(1)
+        return next(respuestas)
+    
+    class FakeLimiter:
+        def acquire(self):
+            llamadas_acquire.append(1)
+
+    monkeypatch.setattr(openf1.httpx, "get", fake_get)
+    monkeypatch.setattr(openf1.time, "sleep", lambda _: None)
+
+    resultado = openf1.fetch_session_endpoint("laps", 11291, rate_limiter=FakeLimiter())
+     
+    assert resultado == [{'driver_number': 41}, {'laps': 1}]
+    assert len(llamadas_get) == 2
+    assert len(llamadas_acquire) == 2

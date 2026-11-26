@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: fct_stints
+    description: "Un record por stint de cada piloto en cada sesión"
+    columns:
+      - name: session_key
+        tests:
+          - not_null
+      - name: driver_number
+        tests:
+          - not_null
+      - name: stint_number
+        tests:
+          - not_null
+    tests:
+        - dbt_utils.unique_combination_of_columns:
+            arguments:
+              combination_of_columns:
+                - session_key
+                - driver_number
+                - stint_number
+  
+  - name: fct_laps
+    description: "Una vuelta por piloto y sesión, enriquecida con stints."
+    columns:
+      - name: session_key
+        tests:
+          - not_null
+      - name: driver_number
+        tests:
+          - not_null
+      - name: lap_number
+        tests:
+          - not_null
+    tests:
+        - dbt_utils.unique_combination_of_columns:
+            arguments:
+              combination_of_columns:
+                - session_key
+                - driver_number
+                - lap_number
+  
+  - name: fct_race_gaps
+    description: "Evolución del gap entre el lider y pilotos, con gaps tipificados"
+    columns:
+      - name: session_key
+        tests:
+          - not_null
+      - name: driver_number
+        tests:
+          - not_null
+      - name: date
+        tests:
+          - not_null
+    tests:
+        - dbt_utils.unique_combination_of_columns:
+            arguments:
+              combination_of_columns:
+                - session_key
+                - driver_number
+                - date
+  
+  - name: dim_drivers
+    description: "Dimensionado de los drivers"
+    columns:
+      - name: session_key
+        tests:
+          - not_null
+      - name: driver_number
+        tests:
+          - not_null
+
+    tests:
+        - dbt_utils.unique_combination_of_columns:
+            arguments:
+              combination_of_columns:
+                - session_key
+                - driver_number

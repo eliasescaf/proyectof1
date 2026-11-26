@@ -1,4 +1,5 @@
 from pathlib import Path
+import httpx
 
 from f1_telemetry_platform.ingestion import run
 
@@ -50,3 +51,50 @@ def test_idempotency(monkeypatch, tmp_path):
     assert len(llamadas["fetch"]) == 1
     assert len(llamadas["write"]) == 1
     assert resultado1 == resultado2
+
+def test_ingest_session_happy_end(monkeypatch):
+    llamadas = []
+
+    def fake_ingest(endpoint, session_key):
+        llamadas.append((endpoint, session_key))
+        return Path(f"/fake/{endpoint}.ndjson")
+
+    monkeypatch.setattr(run, "ingest_endpoint", fake_ingest)
+
+    resultado = run.ingest_session(11291, endpoints=["laps", "intervals"])
+
+    assert llamadas == [("laps", 11291), ("intervals", 11291)]
+    assert resultado == {
+        "laps": Path("/fake/laps.ndjson"),
+        "intervals": Path("/fake/intervals.ndjson")
+    }
+
+def test_ingest_session_sad_end(monkeypatch):
+    llamadas = []
+
+    def fake_ingest(endpoint, session_key):
+        if endpoint == "weather":
+            raise httpx.HTTPStatusError("boom", request=None, response=None)
+        return Path(f"/fake/{endpoint}.ndjson")
+    
+    monkeypatch.setattr(run, "ingest_endpoint", fake_ingest)
+
+    resultado = run.ingest_session(11291, endpoints=["laps", "weather", "intervals"])
+    
+    assert resultado["laps"] is not None
+    assert resultado["weather"] is None
+    assert resultado["intervals"] is not None
+
+def test_ingest_session_car_data_and_driver(monkeypatch):
+    llamadas = []
+
+    def fake_ingest(endpoint, session_key, **filters):
+        llamadas.append((endpoint, session_key, filters))
+        return Path(f"/fake/{endpoint}_{filters}.ndjson")
+    
+    monkeypatch.setattr(run, "ingest_endpoint", fake_ingest)
+
+    resultado = run.ingest_session(11291, endpoints=["car_data"])
+
+    assert llamadas == [("car_data", 11291, {"driver_number": 41})]
+    assert "car_data/41" in resultado

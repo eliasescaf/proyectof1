@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: silver
+    description: "Parquets limpios de la capa Silver"
+    tables:
+      - name: laps
+        config:
+          external_location: "read_parquet('{{ var('silver_root' )}}/laps/session_key=*/data.parquet')"
+      - name: intervals
+        config:
+          external_location: "read_parquet('{{ var('silver_root' )}}/intervals/session_key=*/data.parquet')"
+      - name: stints
+        config:
+          external_location: "read_parquet('{{ var('silver_root' )}}/stints/session_key=*/data.parquet')"
+      - name: pit
+        config:
+          external_location: "read_parquet('{{ var('silver_root' )}}/pit/session_key=*/data.parquet')"
+      - name: drivers
+        config:
+          external_location: "read_parquet('{{ var('silver_root' )}}/drivers/session_key=*/data.parquet')"
+      - name: weather
+        config:
+          external_location: "read_parquet('{{ var('silver_root' )}}/weather/session_key=*/data.parquet')"
+      - name: car_data
+        config:
+          external_location: "read_parquet('{{ var('silver_root' )}}/car_data/session_key=*/data.parquet')"
+        

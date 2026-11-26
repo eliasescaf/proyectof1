@@ -1,30 +1,22 @@
+from pathlib import Path
 import duckdb
 
-#
-# for endpoint in ("laps", "intervals", "car_data_colapinto"):
-#     path = f"data/raw/{endpoint}.json"
-#     result = duckdb.query(f"""
-#         SELECT
-#             '{endpoint}' AS endpoint,
-#             count(*) AS rows,
-#             count(DISTINCT driver_number) AS drivers
-#         FROM read_json_auto('{path}')
-#     """)
-#
-#     result.show()
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+BRONZE_ROOT = PROJECT_ROOT / "data" / "bronze"
 
-temp_result_laps = duckdb.query("""
-    SELECT COUNT(*) FROM read_json_auto('data/raw/laps.json')
-    WHERE is_pit_out_lap = true
-    """)
-temp_result_intervals = duckdb.query("""
-    SELECT COUNT(*) FROM read_json_auto('data/raw/intervals.json')
-    WHERE interval IS NULL
-    """)
-temp_result_colapinto = duckdb.query("""
-    SELECT COUNT(*) FROM read_json_auto('data/raw/car_data_colapinto.json')
-    """)
+endpoints = ["drivers", "laps", "intervals", "weather", "pit", "stints", "car_data"]
 
-temp_result_laps.show()
-temp_result_intervals.show()
-temp_result_colapinto.show()
+con = duckdb.connect()
+try:
+    for ep in endpoints:
+        patron = str(BRONZE_ROOT / f"endpoint={ep}" / "**" / "*.ndjson")
+        try:
+            print(f"\n=== {ep} ===")
+            filas = con.sql(f"DESCRIBE SELECT payload from read_ndjson('{patron}') LIMIT 1").fetchall()
+            for nombre, tipo, *_ in filas:
+                print(f"{nombre:30} {tipo}")
+        except Exception as e:
+            print(f" (sin datos o error: {e}")
+        
+finally:
+    con.close()
