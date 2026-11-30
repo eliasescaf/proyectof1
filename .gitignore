@@ -7,3 +7,6 @@ __pycache__/
 data/raw/
 data/bronze/
 data/state.db
+
+f1_analytics/*.duckdb
+!f1_analytics/dev.duckdb
